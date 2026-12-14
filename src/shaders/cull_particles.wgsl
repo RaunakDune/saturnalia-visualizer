@@ -94,25 +94,22 @@ fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let bp = base_particles[idx];
     let tier = u32(bp.base_pos_tier.w + 0.5);
 
-    // Nested toroidal tile half-extents (in meters around the camera)
-    var half_span = 95.0;
-    var min_dist = 0.25;
-    var fade_in_end = 1.0;
-    var fade_out_start = 66.0;
-    var max_dist = 92.0;
+    // Non-overlapping size-stratified toroidal tiers:
+    // Every tier remains at 100% constant physical radius all the way down to the camera
+    // (ZERO inner fade-in shrinking/popping!). Outer fade-out occurs only at distances
+    // where that tier's particles are already sub-pixel / ~2 px inside the volumetric mist.
+    var half_span = 135.0;
+    var fade_out_start = 102.0;
+    var max_dist = 133.0;
 
     if (tier == 1u) {
-        half_span = 390.0;
-        min_dist = 52.0;
-        fade_in_end = 88.0;
-        fade_out_start = 290.0;
-        max_dist = 385.0;
+        half_span = 520.0;
+        fade_out_start = 410.0;
+        max_dist = 515.0;
     } else if (tier == 2u) {
-        half_span = 2650.0;
-        min_dist = 240.0;
-        fade_in_end = 360.0;
+        half_span = 2400.0;
         fade_out_start = 1850.0;
-        max_dist = 2600.0;
+        max_dist = 2380.0;
     }
 
     let sim_t = u.cam_up_global.w;
@@ -153,19 +150,18 @@ fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let rel_cam = vec3<f32>(x_local, y_local - cam_alt, z_local);
     let dist = length(rel_cam);
 
-    if (dist < min_dist || dist > max_dist) {
+    // Reject only beyond the outer sub-pixel horizon or if overlapping the camera lens
+    if (dist < 0.14 || dist > max_dist) {
         return;
     }
 
-    // Smooth tier crossfade via scale modulation (zero popping at tier boundaries!)
-    let fade_in = smoothstep(min_dist, fade_in_end, dist);
+    // Constant physical radius everywhere in view; dissolve invisibly only at the far sub-pixel edge
     let fade_out = 1.0 - smoothstep(fade_out_start, max_dist, dist);
-    let tier_scale = fade_in * fade_out;
-    if (tier_scale <= 0.02) {
+    if (fade_out <= 0.02) {
         return;
     }
 
-    let eff_radius = bp.size_rot.x * tier_scale;
+    let eff_radius = bp.size_rot.x * fade_out;
 
     // 6-plane camera frustum culling in local meter space
     let p_world = vec3<f32>(x_local, y_local, z_local);

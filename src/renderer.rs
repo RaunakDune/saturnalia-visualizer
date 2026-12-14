@@ -14,15 +14,15 @@ use crate::physics::{
 use crate::ring_profile::{generate_ring_profile, RING_LUT_SIZE};
 use crate::textures::{generate_moon_atlas, load_or_generate_saturn_texture};
 
-pub const NUM_TIER0_PARTICLES: usize = 120_000;
-pub const NUM_TIER1_PARTICLES: usize = 170_000;
-pub const NUM_TIER2_PARTICLES: usize = 190_000;
+pub const NUM_TIER0_PARTICLES: usize = 180_000;
+pub const NUM_TIER1_PARTICLES: usize = 200_000;
+pub const NUM_TIER2_PARTICLES: usize = 180_000;
 pub const TOTAL_PARTICLES: usize =
     NUM_TIER0_PARTICLES + NUM_TIER1_PARTICLES + NUM_TIER2_PARTICLES;
 
-pub const MAX_LOD0_VISIBLE: usize = 130_000;
-pub const MAX_LOD1_VISIBLE: usize = 180_000;
-pub const MAX_LOD2_VISIBLE: usize = 200_000;
+pub const MAX_LOD0_VISIBLE: usize = 220_000;
+pub const MAX_LOD1_VISIBLE: usize = 240_000;
+pub const MAX_LOD2_VISIBLE: usize = 240_000;
 
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
@@ -118,11 +118,14 @@ fn generate_base_particles() -> Vec<BaseParticleGpu> {
         }
     };
 
+    // Non-overlapping size-stratified tiers (ALL tiers persist all the way to the
+    // camera with ZERO inner fade-in shrinking, and only fade out beyond the distance
+    // where their particles are already ~1-3 pixels wide in the volumetric ring haze!).
     let tiers: [(usize, f32, f32, f32, f32); 3] = [
         // (count, half_span_m, r_min_m, r_max_m, power_q)
-        (NUM_TIER0_PARTICLES, 95.0, 0.035, 1.55, 2.95),
-        (NUM_TIER1_PARTICLES, 390.0, 0.20, 4.20, 2.88),
-        (NUM_TIER2_PARTICLES, 2650.0, 1.05, 11.2, 2.82),
+        (NUM_TIER0_PARTICLES, 135.0, 0.035, 0.26, 2.75),  // Fine pebbles & frost clumps
+        (NUM_TIER1_PARTICLES, 520.0, 0.26, 1.15, 2.85),   // Medium snowballs & cobbles
+        (NUM_TIER2_PARTICLES, 2400.0, 1.15, 3.90, 2.90),  // Large multi-meter boulders
     ];
 
     for (tier_idx, &(count, half_span, r_min, r_max, q)) in tiers.iter().enumerate() {
