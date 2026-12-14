@@ -1,0 +1,6 @@
+/target/
+/renders/
+saturnalia_shot_*.png
+*.mp4
+.DS_Store
+Thumbs.db

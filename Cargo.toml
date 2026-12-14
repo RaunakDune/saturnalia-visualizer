@@ -1,0 +1,20 @@
+[package]
+name = "saturnalia"
+version = "0.1.0"
+edition = "2024"
+description = "Real-time physically-based GPU simulation of Saturn's rings in Rust + wgpu"
+
+[dependencies]
+wgpu = "24"
+winit = "0.30"
+pollster = "0.4"
+bytemuck = { version = "1.21", features = ["derive"] }
+glam = "0.29"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+clap = { version = "4.5", features = ["derive"] }
+rand = "0.9"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
